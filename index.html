@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>線上備忘錄</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 flex flex-col items-center">
+  <div class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4">
+    <div class="flex justify-between items-center">
+      <h1 class="text-xl font-bold text-gray-800">跨裝置 Email 備忘錄</h1>
+      <span id="status" class="text-sm text-gray-500">同步中...</span>
+    </div>
+
+    <textarea id="memo" class="w-full h-80 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="在此貼上或編輯 Email 草稿..."></textarea>
+
+    <div class="flex gap-2">
+      <button onclick="saveData()" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">儲存 / 同步</button>
+      <button onclick="copyData()" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">複製內容</button>
+      <button onclick="clearData()" class="px-4 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">清空</button>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbw_o2blDzDmZ0cegoRS44c5QSXkL6vkcDuOOPXeTyqDZFM0ADBgMJdkhfU8FnTxXahMmw/exec"; // 貼上你的 Google Apps Script Web App URL
+
+    // 頁面載入時自動讀取 Sheet 內文
+    window.onload = async () => {
+      try {
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+        document.getElementById("memo").value = data.text || "";
+        document.getElementById("status").innerText = "已載入最新內容";
+      } catch (err) {
+        document.getElementById("status").innerText = "載入失敗";
+      }
+    };
+
+    // 儲存至 Google Sheet
+    async function saveData() {
+      const text = document.getElementById("memo").value;
+      document.getElementById("status").innerText = "儲存中...";
+      try {
+        await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ text: text })
+        });
+        document.getElementById("status").innerText = "已儲存至雲端";
+      } catch (err) {
+        document.getElementById("status").innerText = "儲存失敗";
+      }
+    }
+
+    // 複製內容到剪貼簿
+    function copyData() {
+      const memo = document.getElementById("memo");
+      memo.select();
+      navigator.clipboard.writeText(memo.value);
+      document.getElementById("status").innerText = "已複製到剪貼簿！";
+    }
+
+    // 清空輸入框與雲端內容
+    async function clearData() {
+      if (confirm("確定要清空嗎？")) {
+        document.getElementById("memo").value = "";
+        await saveData();
+      }
+    }
+  </script>
+</body>
+</html>
