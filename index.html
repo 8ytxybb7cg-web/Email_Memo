@@ -13,7 +13,7 @@
 
     <div class="flex justify-between items-center">
       <h1 class="text-xl font-bold text-gray-800">
-        跨裝置 Email 備忘錄
+        線上備忘錄
       </h1>
 
       <span id="status" class="text-sm text-gray-500">
@@ -24,10 +24,19 @@
     <textarea
       id="memo"
       class="w-full h-80 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-      placeholder="在此貼上或編輯 Email 草稿..."
+      placeholder="在此貼上或編輯內容..."
     ></textarea>
 
-    <div class="grid grid-cols-4 gap-2">
+    <!-- 五個按鈕：讀取 儲存 貼上 複製 清空 -->
+    <div class="grid grid-cols-5 gap-2">
+
+      <!-- 讀取 -->
+      <button
+        onclick="loadData()"
+        class="bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700"
+      >
+        讀取
+      </button>
 
       <!-- 儲存 -->
       <button
@@ -35,6 +44,14 @@
         class="bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
       >
         儲存
+      </button>
+
+      <!-- 貼上 -->
+      <button
+        onclick="pasteData()"
+        class="bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600"
+      >
+        貼上
       </button>
 
       <!-- 複製 -->
@@ -53,14 +70,6 @@
         清空
       </button>
 
-      <!-- 讀取 -->
-      <button
-        onclick="loadData()"
-        class="bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700"
-      >
-        讀取
-      </button>
-
     </div>
   </div>
 
@@ -72,7 +81,7 @@
 
 
     // =========================
-    // 從 Google Sheet 讀取資料
+    // 讀取 Google Sheet
     // =========================
 
     async function loadData() {
@@ -139,6 +148,34 @@
 
 
     // =========================
+    // 貼上剪貼簿內容
+    // =========================
+
+    async function pasteData() {
+
+      const status = document.getElementById("status");
+
+      try {
+
+        const text = await navigator.clipboard.readText();
+
+        document.getElementById("memo").value = text;
+
+        status.innerText = "已貼上";
+
+      } catch (err) {
+
+        console.error(err);
+
+        status.innerText = "無法讀取剪貼簿";
+
+        alert("瀏覽器不允許讀取剪貼簿，請確認已授權剪貼簿權限。");
+
+      }
+    }
+
+
+    // =========================
     // 複製內容
     // =========================
 
@@ -151,7 +188,7 @@
         await navigator.clipboard.writeText(memo.value);
 
         document.getElementById("status").innerText =
-          "已複製到剪貼簿";
+          "已複製";
 
       } catch (err) {
 
@@ -181,7 +218,7 @@
 
 
     // =========================
-    // 頁面第一次開啟時自動讀取
+    // 開啟頁面時自動讀取
     // =========================
 
     window.onload = function () {
