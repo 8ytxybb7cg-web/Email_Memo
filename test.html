@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>線上備忘錄（測試）</title>
+  <title>備忘錄（測試）</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -12,8 +12,8 @@
 
   <!-- Password gate -->
   <div id="gate" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
-    <h1 class="text-xl font-bold text-gray-800">線上備忘錄</h1>
-    <p class="text-sm text-gray-500">請輸入密碼。公司電腦每日要入一次，手機會記住。</p>
+    <h1 class="text-xl font-bold text-gray-800">備忘錄</h1>
+    <p class="text-sm text-gray-500">請輸入密碼。</p>
     <input
       id="password"
       type="password"
@@ -34,7 +34,7 @@
   <div id="app" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
 
     <div class="flex justify-between items-center">
-      <h1 class="text-xl font-bold text-gray-800">線上備忘錄（測試）</h1>
+      <h1 class="text-xl font-bold text-gray-800">備忘錄（測試）</h1>
       <button onclick="lock()" class="text-sm text-gray-400 hover:text-gray-600">鎖定</button>
     </div>
 
@@ -95,7 +95,7 @@
       const ok = await loadData();
       if (!ok) {
         localStorage.removeItem(PASSWORD_KEY);
-        showGate("密碼唔啱，或者連唔到伺服器。");
+        showGate("密碼唔啱，或者連線失敗。");
       }
     }
 
@@ -163,7 +163,7 @@
       statusEl.innerText = "儲存中...";
       try {
         const data = await api("save", { text: memoEl.value });
-        applyData(data, "已儲存至雲端");
+        applyData(data, "已儲存");
       } catch (err) {
         statusEl.innerText = err.message === "too_long"
           ? "內容太長，儲存失敗（上限 45,000 字）"
@@ -209,7 +209,7 @@
     }
 
     async function clearData() {
-      if (!confirm("確定要清空嗎？雲端內容都會一齊清走。")) return;
+      if (!confirm("確定要清空嗎？")) return;
       try {
         const data = await api("clear");
         applyData(data, "已清空");
