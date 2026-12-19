@@ -5,60 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>備忘錄（測試）</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 12px;
+      background: #e9edf1; color: #26313c;
+      font-family: Arial, Helvetica, sans-serif; font-size: 13px;
+    }
+    .panel {
+      max-width: 920px; margin: 0 auto;
+      background: #fff; border: 1px solid #b7c1cb;
+    }
+    .hidden { display: none !important; }
+    .bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #46586a; color: #fff; padding: 7px 10px;
+    }
+    .bar h1 { font-size: 13px; font-weight: bold; margin: 0; }
+    .bar button {
+      background: transparent; border: 0; color: #d7e0e8;
+      font-size: 12px; cursor: pointer; padding: 2px 4px;
+    }
+    .body { padding: 10px; }
+    .meta {
+      display: flex; justify-content: space-between;
+      color: #5d6b78; font-size: 12px; margin-bottom: 6px;
+    }
+    textarea, input[type="password"] {
+      width: 100%; border: 1px solid #a9b5c0; border-radius: 2px;
+      padding: 7px; font: inherit; color: inherit; background: #fff;
+    }
+    textarea { height: 55vh; resize: vertical; line-height: 1.5; }
+    textarea:focus, input[type="password"]:focus {
+      outline: 1px solid #6d8296; outline-offset: 0;
+    }
+    .buttons {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      margin-top: 8px;
+    }
+    .buttons button, .wide {
+      background: #55687b; color: #fff; border: 1px solid #46586a;
+      border-radius: 2px; padding: 7px 4px; font: inherit; cursor: pointer;
+    }
+    .buttons button:hover, .wide:hover { background: #46586a; }
+    .buttons button.plain {
+      background: #eef1f4; color: #374656; border-color: #b7c1cb;
+    }
+    .wide { width: 100%; margin-top: 8px; }
+    .note { color: #7a8794; font-size: 11px; margin: 8px 0 0; }
+    .error { color: #a33; font-size: 12px; min-height: 16px; margin: 6px 0 0; }
+    .hint { color: #5d6b78; margin: 0 0 8px; }
+  </style>
 </head>
+<body>
 
-<body class="bg-gray-100 min-h-screen p-4 flex flex-col items-center">
-
-  <!-- Password gate -->
-  <div id="gate" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
-    <h1 class="text-xl font-bold text-gray-800">備忘錄</h1>
-    <p class="text-sm text-gray-500">請輸入密碼。</p>
-    <input
-      id="password"
-      type="password"
-      autocomplete="current-password"
-      class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-      placeholder="密碼"
-    >
-    <button
-      onclick="unlock()"
-      class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
-    >
-      開啟
-    </button>
-    <p id="gateStatus" class="text-sm text-red-500"></p>
+  <div id="gate" class="panel hidden">
+    <div class="bar"><h1>備忘錄</h1></div>
+    <div class="body">
+      <p class="hint">請輸入密碼。</p>
+      <input id="password" type="password" autocomplete="current-password" placeholder="密碼">
+      <button class="wide" onclick="unlock()">開啟</button>
+      <p id="gateStatus" class="error"></p>
+    </div>
   </div>
 
-  <!-- Memo -->
-  <div id="app" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
-
-    <div class="flex justify-between items-center">
-      <h1 class="text-xl font-bold text-gray-800">備忘錄（測試）</h1>
-      <button onclick="lock()" class="text-sm text-gray-400 hover:text-gray-600">鎖定</button>
+  <div id="app" class="panel hidden">
+    <div class="bar">
+      <h1>備忘錄（測試）</h1>
+      <button onclick="lock()">鎖定</button>
     </div>
-
-    <div class="flex justify-between text-sm text-gray-500">
-      <span id="status">載入中...</span>
-      <span id="count"></span>
+    <div class="body">
+      <div class="meta">
+        <span id="status">載入中...</span>
+        <span id="count"></span>
+      </div>
+      <textarea id="memo" placeholder="在此貼上或編輯內容..."></textarea>
+      <div class="buttons">
+        <button onclick="loadData()">讀取</button>
+        <button onclick="saveData()">儲存</button>
+        <button onclick="pasteData()">貼上</button>
+        <button onclick="copyData()">複製</button>
+        <button class="plain" onclick="clearData()">清空</button>
+      </div>
+      <p class="note">60 分鐘後自動清空 · 複製後 5 分鐘清空 · 08:00 / 19:00 清空</p>
     </div>
-
-    <textarea
-      id="memo"
-      class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-      style="height: 55vh"
-      placeholder="在此貼上或編輯內容..."
-    ></textarea>
-
-    <div class="grid grid-cols-5 gap-2">
-      <button onclick="loadData()" class="bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">讀取</button>
-      <button onclick="saveData()" class="bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">儲存</button>
-      <button onclick="pasteData()" class="bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600">貼上</button>
-      <button onclick="copyData()" class="bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">複製</button>
-      <button onclick="clearData()" class="bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">清空</button>
-    </div>
-
-    <p class="text-xs text-gray-400">儲存後 60 分鐘自動過期；複製後 5 分鐘自動清空；每日朝早 8 點同夜晚 7 點（香港時間）亦會清空。</p>
   </div>
 
   <script>
@@ -237,6 +267,5 @@
       }
     };
   </script>
-
 </body>
 </html>
