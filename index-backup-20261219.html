@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>線上備忘錄</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen p-4 flex flex-col items-center">
+
+  <div class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4">
+
+    <div class="flex justify-between items-center">
+      <h1 class="text-xl font-bold text-gray-800">
+        線上備忘錄
+      </h1>
+
+      <span id="status" class="text-sm text-gray-500">
+        載入中...
+      </span>
+    </div>
+
+    <textarea
+      id="memo"
+      class="w-full h-80 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+      placeholder="在此貼上或編輯內容..."
+    ></textarea>
+
+    <!-- 五個按鈕：讀取 儲存 貼上 複製 清空 -->
+    <div class="grid grid-cols-5 gap-2">
+
+      <!-- 讀取 -->
+      <button
+        onclick="loadData()"
+        class="bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700"
+      >
+        讀取
+      </button>
+
+      <!-- 儲存 -->
+      <button
+        onclick="saveData()"
+        class="bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
+      >
+        儲存
+      </button>
+
+      <!-- 貼上 -->
+      <button
+        onclick="pasteData()"
+        class="bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600"
+      >
+        貼上
+      </button>
+
+      <!-- 複製 -->
+      <button
+        onclick="copyData()"
+        class="bg-green-600 text-white py-2 rounded-lg hover:bg-green-700"
+      >
+        複製
+      </button>
+
+      <!-- 清空 -->
+      <button
+        onclick="clearData()"
+        class="bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300"
+      >
+        清空
+      </button>
+
+    </div>
+  </div>
+
+
+  <script>
+
+    const GAS_URL =
+      "https://script.google.com/macros/s/AKfycbzT84W0r1uhpYcXYSAGxQZ9UIJXBd7Q-AYbupCaa55PP2hpF4l5X7KvHNWpN8j0Q5imaA/exec";
+
+
+    // =========================
+    // 讀取 Google Sheet
+    // =========================
+
+    async function loadData() {
+
+      const status = document.getElementById("status");
+
+      status.innerText = "讀取中...";
+
+      try {
+
+        const res = await fetch(GAS_URL);
+
+        if (!res.ok) {
+          throw new Error("Network response was not ok");
+        }
+
+        const data = await res.json();
+
+        document.getElementById("memo").value = data.text || "";
+
+        status.innerText = "已讀取最新內容";
+
+      } catch (err) {
+
+        console.error(err);
+
+        status.innerText = "讀取失敗";
+
+      }
+    }
+
+
+    // =========================
+    // 儲存至 Google Sheet
+    // =========================
+
+    async function saveData() {
+
+      const text = document.getElementById("memo").value;
+
+      const status = document.getElementById("status");
+
+      status.innerText = "儲存中...";
+
+      try {
+
+        await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            text: text
+          })
+        });
+
+        status.innerText = "已儲存至雲端";
+
+      } catch (err) {
+
+        console.error(err);
+
+        status.innerText = "儲存失敗";
+
+      }
+    }
+
+
+    // =========================
+    // 貼上剪貼簿內容
+    // =========================
+
+    async function pasteData() {
+
+      const status = document.getElementById("status");
+
+      try {
+
+        const text = await navigator.clipboard.readText();
+
+        document.getElementById("memo").value = text;
+
+        status.innerText = "已貼上";
+
+      } catch (err) {
+
+        console.error(err);
+
+        status.innerText = "無法讀取剪貼簿";
+
+        alert("瀏覽器不允許讀取剪貼簿，請確認已授權剪貼簿權限。");
+
+      }
+    }
+
+
+    // =========================
+    // 複製內容
+    // =========================
+
+    async function copyData() {
+
+      const memo = document.getElementById("memo");
+
+      try {
+
+        await navigator.clipboard.writeText(memo.value);
+
+        document.getElementById("status").innerText =
+          "已複製";
+
+      } catch (err) {
+
+        console.error(err);
+
+        document.getElementById("status").innerText =
+          "複製失敗";
+
+      }
+    }
+
+
+    // =========================
+    // 清空
+    // =========================
+
+    async function clearData() {
+
+      if (!confirm("確定要清空嗎？")) {
+        return;
+      }
+
+      document.getElementById("memo").value = "";
+
+      await saveData();
+    }
+
+
+    // =========================
+    // 開啟頁面時自動讀取
+    // =========================
+
+    window.onload = function () {
+      loadData();
+    };
+
+  </script>
+
+</body>
+</html>
