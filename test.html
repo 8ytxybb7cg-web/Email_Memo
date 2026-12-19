@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>線上備忘錄（測試）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen p-4 flex flex-col items-center">
+
+  <!-- Password gate -->
+  <div id="gate" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
+    <h1 class="text-xl font-bold text-gray-800">線上備忘錄</h1>
+    <p class="text-sm text-gray-500">請輸入密碼。公司電腦每日要入一次，手機會記住。</p>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+      placeholder="密碼"
+    >
+    <button
+      onclick="unlock()"
+      class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
+    >
+      開啟
+    </button>
+    <p id="gateStatus" class="text-sm text-red-500"></p>
+  </div>
+
+  <!-- Memo -->
+  <div id="app" class="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
+
+    <div class="flex justify-between items-center">
+      <h1 class="text-xl font-bold text-gray-800">線上備忘錄（測試）</h1>
+      <button onclick="lock()" class="text-sm text-gray-400 hover:text-gray-600">鎖定</button>
+    </div>
+
+    <div class="flex justify-between text-sm text-gray-500">
+      <span id="status">載入中...</span>
+      <span id="count"></span>
+    </div>
+
+    <textarea
+      id="memo"
+      class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+      style="height: 55vh"
+      placeholder="在此貼上或編輯內容..."
+    ></textarea>
+
+    <div class="grid grid-cols-5 gap-2">
+      <button onclick="loadData()" class="bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">讀取</button>
+      <button onclick="saveData()" class="bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">儲存</button>
+      <button onclick="pasteData()" class="bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600">貼上</button>
+      <button onclick="copyData()" class="bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">複製</button>
+      <button onclick="clearData()" class="bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">清空</button>
+    </div>
+
+    <p class="text-xs text-gray-400">儲存後 60 分鐘自動過期；複製後 5 分鐘自動清空；每日朝早 8 點同夜晚 7 點（香港時間）亦會清空。</p>
+  </div>
+
+  <script>
+    const GAS_URL =
+      "https://script.google.com/macros/s/AKfycbzT84W0r1uhpYcXYSAGxQZ9UIJXBd7Q-AYbupCaa55PP2hpF4l5X7KvHNWpN8j0Q5imaA/exec";
+    const PASSWORD_KEY = "emailMemoPassword";
+    let currentVersion = null;
+    let currentExpiresAt = null;
+
+    const memoEl = document.getElementById("memo");
+    const statusEl = document.getElementById("status");
+    const countEl = document.getElementById("count");
+
+    function getPassword() {
+      return localStorage.getItem(PASSWORD_KEY) || "";
+    }
+
+    function showGate(message) {
+      document.getElementById("gate").classList.remove("hidden");
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("gateStatus").innerText = message || "";
+      document.getElementById("password").focus();
+    }
+
+    function showApp() {
+      document.getElementById("gate").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+    }
+
+    async function unlock() {
+      const password = document.getElementById("password").value;
+      if (!password) return;
+      localStorage.setItem(PASSWORD_KEY, password);
+      const ok = await loadData();
+      if (!ok) {
+        localStorage.removeItem(PASSWORD_KEY);
+        showGate("密碼唔啱，或者連唔到伺服器。");
+      }
+    }
+
+    function lock() {
+      localStorage.removeItem(PASSWORD_KEY);
+      memoEl.value = "";
+      currentVersion = null;
+      currentExpiresAt = null;
+      showGate("");
+    }
+
+    async function api(action, extra) {
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify(Object.assign(
+          { action: action, password: getPassword() },
+          extra || {}
+        ))
+      });
+      if (!res.ok) throw new Error("network");
+      const data = await res.json();
+      if (!data.ok && data.error === "unauthorized") {
+        localStorage.removeItem(PASSWORD_KEY);
+        showGate("密碼唔啱，請重新輸入。");
+        throw new Error("unauthorized");
+      }
+      if (!data.ok) throw new Error(data.error || "server");
+      return data;
+    }
+
+    function expiryText() {
+      if (!currentExpiresAt) return "";
+      const time = new Date(currentExpiresAt).toLocaleTimeString("zh-HK", {
+        hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Hong_Kong"
+      });
+      return "（" + time + " 自動清空）";
+    }
+
+    function updateCount() {
+      countEl.innerText = memoEl.value.length + " 字";
+    }
+
+    function applyData(data, message) {
+      memoEl.value = data.text || "";
+      currentVersion = data.version || null;
+      currentExpiresAt = data.expiresAt || null;
+      statusEl.innerText = message + expiryText();
+      updateCount();
+    }
+
+    async function loadData() {
+      statusEl.innerText = "讀取中...";
+      try {
+        const data = await api("load");
+        showApp();
+        applyData(data, data.text ? "已讀取最新內容" : "目前係空嘅");
+        return true;
+      } catch (err) {
+        statusEl.innerText = "讀取失敗";
+        return false;
+      }
+    }
+
+    async function saveData() {
+      statusEl.innerText = "儲存中...";
+      try {
+        const data = await api("save", { text: memoEl.value });
+        applyData(data, "已儲存至雲端");
+      } catch (err) {
+        statusEl.innerText = err.message === "too_long"
+          ? "內容太長，儲存失敗（上限 45,000 字）"
+          : "儲存失敗，請再試";
+      }
+    }
+
+    async function pasteData() {
+      try {
+        const text = await navigator.clipboard.readText();
+        memoEl.value = text;
+        currentVersion = null;
+        currentExpiresAt = null;
+        statusEl.innerText = "已貼上，未儲存";
+        updateCount();
+      } catch (err) {
+        statusEl.innerText = "無法讀取剪貼簿，請長按輸入框手動貼上";
+      }
+    }
+
+    async function copyData() {
+      if (!memoEl.value) {
+        statusEl.innerText = "冇內容可複製";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(memoEl.value);
+      } catch (err) {
+        memoEl.select();
+        statusEl.innerText = "已全選，請手動複製";
+        return;
+      }
+      statusEl.innerText = "已複製";
+      if (currentVersion) {
+        try {
+          const data = await api("copyExpire", { version: currentVersion });
+          currentExpiresAt = data.expiresAt || currentExpiresAt;
+          statusEl.innerText = "已複製" + expiryText();
+        } catch (err) {
+          // Copy already succeeded; expiry shortening is best-effort.
+        }
+      }
+    }
+
+    async function clearData() {
+      if (!confirm("確定要清空嗎？雲端內容都會一齊清走。")) return;
+      try {
+        const data = await api("clear");
+        applyData(data, "已清空");
+      } catch (err) {
+        statusEl.innerText = "清空失敗，請再試";
+      }
+    }
+
+    memoEl.addEventListener("input", function () {
+      statusEl.innerText = "未儲存";
+      updateCount();
+    });
+
+    document.getElementById("password").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") unlock();
+    });
+
+    window.onload = function () {
+      if (getPassword()) {
+        loadData().then(function (ok) {
+          if (!ok) showGate("");
+        });
+      } else {
+        showGate("");
+      }
+    };
+  </script>
+
+</body>
+</html>
