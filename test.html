@@ -1,56 +1,58 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>備忘錄（測試）</title>
+  <title>Untitled (Test)</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; padding: 12px;
-      background: #e9edf1; color: #26313c;
+      margin: 0; padding: 0;
+      background: #fff; color: #26313c;
       font-family: Arial, Helvetica, sans-serif; font-size: 13px;
     }
     .panel {
-      max-width: 920px; margin: 0 auto;
-      background: #fff; border: 1px solid #b7c1cb;
+      max-width: none; margin: 0;
+      background: #fff; border: 0;
     }
     .hidden { display: none !important; }
     .bar {
       display: flex; justify-content: space-between; align-items: center;
-      background: #46586a; color: #fff; padding: 7px 10px;
+      background: #fff; color: #222; padding: 7px 10px 2px;
     }
     .bar h1 { font-size: 13px; font-weight: bold; margin: 0; }
     .bar button {
-      background: transparent; border: 0; color: #d7e0e8;
+      background: transparent; border: 0; color: #666;
       font-size: 12px; cursor: pointer; padding: 2px 4px;
     }
-    .body { padding: 10px; }
+    .body { padding: 4px 10px 10px; }
     .meta {
       display: flex; justify-content: space-between;
-      color: #5d6b78; font-size: 12px; margin-bottom: 6px;
+      color: #5d6b78; font-size: 12px; margin: 6px 0 0; border-top: 1px solid #e3e3e3; padding-top: 5px;
     }
     textarea, input[type="password"] {
       width: 100%; border: 1px solid #a9b5c0; border-radius: 2px;
       padding: 7px; font: inherit; color: inherit; background: #fff;
     }
-    textarea { height: 55vh; resize: vertical; line-height: 1.5; }
+    textarea { height: 68vh; resize: vertical; line-height: 1.45; font-family: Consolas, "Courier New", monospace; font-size: 13px; border: 0; padding: 2px; }
     textarea:focus, input[type="password"]:focus {
       outline: 1px solid #6d8296; outline-offset: 0;
     }
     .buttons {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      margin-top: 8px;
+      display: flex; gap: 2px; margin: 0 0 6px;
+      border-bottom: 1px solid #e3e3e3; padding-bottom: 4px;
     }
-    .buttons button, .wide {
-      background: #55687b; color: #fff; border: 1px solid #46586a;
-      border-radius: 2px; padding: 7px 4px; font: inherit; cursor: pointer;
+    .buttons button {
+      background: transparent; color: #222; border: 0;
+      padding: 4px 10px; font: inherit; cursor: pointer;
     }
-    .buttons button:hover, .wide:hover { background: #46586a; }
-    .buttons button.plain {
-      background: #eef1f4; color: #374656; border-color: #b7c1cb;
+    .buttons button:hover { background: #e8eef4; }
+    .wide {
+      background: #f3f3f3; color: #222; border: 1px solid #c8c8c8;
+      padding: 6px 4px; font: inherit; cursor: pointer;
     }
+    .wide:hover { background: #e8eef4; }
     .wide { width: 100%; margin-top: 8px; }
     .note { color: #7a8794; font-size: 11px; margin: 8px 0 0; }
     .error { color: #a33; font-size: 12px; min-height: 16px; margin: 6px 0 0; }
@@ -60,34 +62,34 @@
 <body>
 
   <div id="gate" class="panel hidden">
-    <div class="bar"><h1>備忘錄</h1></div>
+    <div class="bar"><h1>Untitled</h1></div>
     <div class="body">
-      <p class="hint">請輸入密碼。</p>
-      <input id="password" type="password" autocomplete="current-password" placeholder="密碼">
-      <button class="wide" onclick="unlock()">開啟</button>
+      <p class="hint">Enter password.</p>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+      <button class="wide" onclick="unlock()">Open</button>
       <p id="gateStatus" class="error"></p>
     </div>
   </div>
 
   <div id="app" class="panel hidden">
     <div class="bar">
-      <h1>備忘錄（測試）</h1>
-      <button onclick="lock()">鎖定</button>
+      <h1>Untitled (Test)</h1>
+      <button onclick="lock()">Lock</button>
     </div>
     <div class="body">
+      <div class="buttons">
+        <button onclick="loadData()">Load</button>
+        <button onclick="saveData()">Save</button>
+        <button onclick="pasteData()">Paste</button>
+        <button onclick="copyData()">Copy</button>
+        <button class="plain" onclick="clearData()">Clear</button>
+      </div>
+      <textarea id="memo" placeholder="Type or paste here..."></textarea>
       <div class="meta">
-        <span id="status">載入中...</span>
+        <span id="status">Loading...</span>
         <span id="count"></span>
       </div>
-      <textarea id="memo" placeholder="在此貼上或編輯內容..."></textarea>
-      <div class="buttons">
-        <button onclick="loadData()">讀取</button>
-        <button onclick="saveData()">儲存</button>
-        <button onclick="pasteData()">貼上</button>
-        <button onclick="copyData()">複製</button>
-        <button class="plain" onclick="clearData()">清空</button>
-      </div>
-      <p class="note">60 分鐘後自動清空 · 複製後 5 分鐘清空 · 08:00 / 19:00 清空</p>
+      <p class="note">Auto-clear after 60 minutes · 5 minutes after copy · 08:00 / 19:00</p>
     </div>
   </div>
 
@@ -125,7 +127,7 @@
       const ok = await loadData();
       if (!ok) {
         localStorage.removeItem(PASSWORD_KEY);
-        showGate("密碼唔啱，或者連線失敗。");
+        showGate("Incorrect password, or connection failed.");
       }
     }
 
@@ -149,7 +151,7 @@
       const data = await res.json();
       if (!data.ok && data.error === "unauthorized") {
         localStorage.removeItem(PASSWORD_KEY);
-        showGate("密碼唔啱，請重新輸入。");
+        showGate("Incorrect password. Please try again.");
         throw new Error("unauthorized");
       }
       if (!data.ok) throw new Error(data.error || "server");
@@ -158,14 +160,14 @@
 
     function expiryText() {
       if (!currentExpiresAt) return "";
-      const time = new Date(currentExpiresAt).toLocaleTimeString("zh-HK", {
+      const time = new Date(currentExpiresAt).toLocaleTimeString("en-GB", {
         hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Hong_Kong"
       });
-      return "（" + time + " 自動清空）";
+      return " (auto-clear " + time + ")";
     }
 
     function updateCount() {
-      countEl.innerText = memoEl.value.length + " 字";
+      countEl.innerText = memoEl.value.length + " characters";
     }
 
     function applyData(data, message) {
@@ -177,27 +179,27 @@
     }
 
     async function loadData() {
-      statusEl.innerText = "讀取中...";
+      statusEl.innerText = "Loading...";
       try {
         const data = await api("load");
         showApp();
-        applyData(data, data.text ? "已讀取最新內容" : "目前係空嘅");
+        applyData(data, data.text ? "Loaded" : "Empty");
         return true;
       } catch (err) {
-        statusEl.innerText = "讀取失敗";
+        statusEl.innerText = "Load failed";
         return false;
       }
     }
 
     async function saveData() {
-      statusEl.innerText = "儲存中...";
+      statusEl.innerText = "Saving...";
       try {
         const data = await api("save", { text: memoEl.value });
-        applyData(data, "已儲存");
+        applyData(data, "Saved");
       } catch (err) {
         statusEl.innerText = err.message === "too_long"
-          ? "內容太長，儲存失敗（上限 45,000 字）"
-          : "儲存失敗，請再試";
+          ? "Too long to save (limit 45,000 characters)"
+          : "Save failed. Please retry.";
       }
     }
 
@@ -207,31 +209,31 @@
         memoEl.value = text;
         currentVersion = null;
         currentExpiresAt = null;
-        statusEl.innerText = "已貼上，未儲存";
+        statusEl.innerText = "Pasted, not saved";
         updateCount();
       } catch (err) {
-        statusEl.innerText = "無法讀取剪貼簿，請長按輸入框手動貼上";
+        statusEl.innerText = "Clipboard unavailable. Paste manually.";
       }
     }
 
     async function copyData() {
       if (!memoEl.value) {
-        statusEl.innerText = "冇內容可複製";
+        statusEl.innerText = "Nothing to copy";
         return;
       }
       try {
         await navigator.clipboard.writeText(memoEl.value);
       } catch (err) {
         memoEl.select();
-        statusEl.innerText = "已全選，請手動複製";
+        statusEl.innerText = "Selected. Copy manually.";
         return;
       }
-      statusEl.innerText = "已複製";
+      statusEl.innerText = "Copied";
       if (currentVersion) {
         try {
           const data = await api("copyExpire", { version: currentVersion });
           currentExpiresAt = data.expiresAt || currentExpiresAt;
-          statusEl.innerText = "已複製" + expiryText();
+          statusEl.innerText = "Copied" + expiryText();
         } catch (err) {
           // Copy already succeeded; expiry shortening is best-effort.
         }
@@ -239,17 +241,17 @@
     }
 
     async function clearData() {
-      if (!confirm("確定要清空嗎？")) return;
+      if (!confirm("Clear all?")) return;
       try {
         const data = await api("clear");
-        applyData(data, "已清空");
+        applyData(data, "Cleared");
       } catch (err) {
-        statusEl.innerText = "清空失敗，請再試";
+        statusEl.innerText = "Clear failed. Please retry.";
       }
     }
 
     memoEl.addEventListener("input", function () {
-      statusEl.innerText = "未儲存";
+      statusEl.innerText = "Unsaved";
       updateCount();
     });
 
